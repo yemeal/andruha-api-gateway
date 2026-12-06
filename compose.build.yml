@@ -1,0 +1,9 @@
+services:
+  api-gateway:
+    build:
+      context: .
+      target: runtime
+      x-bake:
+        no-cache-filter: [base]
+      additional_contexts:
+        nginx-base: docker-image://${API_GATEWAY_NGINX_IMAGE:-docker.io/library/nginx:1.30.7-alpine3.24}

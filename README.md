@@ -36,9 +36,11 @@ docker compose ps api-gateway
 Из каталога сервиса соберите образ и запустите контейнер с отдельным портом на хосте.
 
 ```bash
-docker build --target runtime --tag andruha/api-gateway:local .
+docker buildx bake -f compose.build.yml --load --set api-gateway.tags=andruha/api-gateway:local api-gateway
 docker run --rm -p 127.0.0.1:18080:8080 andruha/api-gateway:local
 ```
+
+Для проксирования запросов добавьте `--network andruha-local` и подключите сервисы к той же сети с именами, которые использует `nginx.conf`. Проверки самого шлюза работают и без upstream-сервисов.
 
 ## Проверки
 
