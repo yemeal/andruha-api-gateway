@@ -65,7 +65,7 @@
 Из корня сервиса:
 
 ```powershell
-docker build --target runtime --tag andruha/api-gateway:local .
+docker buildx bake -f compose.build.yml --load --set api-gateway.tags=andruha/api-gateway:local api-gateway
 ```
 
 - Сборка использует validation stage с `nginx -t`; smoke-сценарий находится в `.github/workflows/ci.yml`. Для изменения конфигурации выполни проверку сборки и затронутых HTTP/WS-сценариев на изолированном контейнере.

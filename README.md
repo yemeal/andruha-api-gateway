@@ -1,36 +1,60 @@
+<div align="center">
+
 # Andruha API Gateway
 
-## Purpose and current status
+Единая точка входа для HTTP API и WebSocket-подключений Andruha.
 
-This repository contains the NGINX edge skeleton for Andruha Messenger. It currently provides routing declarations, request-ID ownership, safe access logs, and operational health endpoints only.
+![NGINX](https://img.shields.io/badge/NGINX-009639?logo=nginx&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-## Responsibility and non-responsibilities
+</div>
 
-The gateway owns public transport routing, upstream forwarding, WebSocket upgrade headers, timeouts, trusted request IDs, and mapping the HttpOnly `access_token` cookie into an internal `Authorization: Bearer` header. It intentionally overwrites any client-supplied `Authorization` header to prevent credentials spoofing. It does not validate JWTs, perform RBAC or session lookups, validate messenger domains, or implement business logic.
+---
 
-## Entrypoints
+## Назначение
 
-- `GET /health/live`
-- `GET /health/ready`
-- Future HTTP route prefixes under `/api/v1/`
-- Future WebSocket upgrade route at `/ws`
+- Направляет запросы входа, профилей, настроек, диалогов, сообщений и объектов в соответствующие сервисы. Подключения к `/ws` передаёт WebSocket Gateway.
+- Заменяет клиентский заголовок `Authorization` значением из cookie `access_token`. JWT, сессии и права проверяют сервисы-получатели.
+- Создаёт `X-Request-Id` на входе и передаёт его в сервис и клиенту, чтобы связать запрос с журналами.
 
-The future routes are routing declarations only; their upstream business APIs are not implemented.
+## Локальная разработка
 
-## Configuration
+**Требования** — Docker и Docker Compose v2 для общего стенда.
 
-The image listens on port `8080`. Upstream hostnames are Docker Compose service names and are resolved through Docker DNS.
+### В составе Andruha
 
-## Local build and run status
+Запустите backend из корня Andruha и проверьте состояние шлюза. [Руководство по запуску](https://github.com/yemeal/andruha-messenger/blob/main/docs/local-development.md)
 
-The multi-stage Dockerfile validates the NGINX configuration with `nginx -t`.
-`.github/workflows/ci.yml` scans secrets, builds the validated runtime image,
-and smoke-tests health, request-ID replacement, and JSON 404 behavior.
-`.github/workflows/release.yml` publishes a verified image to GHCR only for a
-version tag. The root Compose workflow also checks the gateway together with
-the five runnable Python service images.
+```bash
+docker compose ps api-gateway
+```
 
-## Canonical project material
+Адрес шлюза на хосте по умолчанию — `http://localhost:8080`. Порт меняется через `GATEWAY_PORT` в корневом `.env`. Имена внутренних сервисов разрешает Docker DNS.
 
-- [Documentation](https://github.com/yemeal/andruha-messenger/tree/main/docs)
-- [Contracts](https://github.com/yemeal/andruha-messenger/tree/main/contracts)
+### Шлюз отдельно
+
+Из каталога сервиса соберите образ и запустите контейнер с отдельным портом на хосте.
+
+```bash
+docker buildx bake -f compose.build.yml --load --set api-gateway.tags=andruha/api-gateway:local api-gateway
+docker run --rm -p 127.0.0.1:18080:8080 andruha/api-gateway:local
+```
+
+Для проксирования запросов добавьте `--network andruha-local` и подключите сервисы к той же сети с именами, которые использует `nginx.conf`. Проверки самого шлюза работают и без upstream-сервисов.
+
+## Проверки
+
+Сборка образа выполняет `nginx -t`. Для отдельно запущенного контейнера проверьте HTTP-ответы из второго терминала.
+
+```bash
+curl -fsS http://127.0.0.1:18080/health/live
+curl -fsS http://127.0.0.1:18080/health/ready
+```
+
+Эти маршруты отражают состояние шлюза. Для проверки сквозных маршрутов запустите общий стенд. [CI сервиса](.github/workflows/ci.yml) проверяет сборку, health-маршруты, идентификатор запроса и JSON-ответ для неизвестного маршрута.
+
+## Документация
+
+- [Документация Andruha](https://github.com/yemeal/andruha-messenger/tree/main/docs)
+- [Межсервисные контракты](https://github.com/yemeal/andruha-messenger/tree/main/contracts)
+- [Маршруты NGINX](nginx.conf) · [Общие заголовки проксирования](proxy-common.conf)
