@@ -4,6 +4,6 @@ services:
       context: .
       target: runtime
       x-bake:
-        no-cache-filter: [base]
+        no-cache-filter: [base, validation, runtime]
       additional_contexts:
         nginx-base: docker-image://${API_GATEWAY_NGINX_IMAGE:-docker.io/library/nginx:1.30.7-alpine3.24}
