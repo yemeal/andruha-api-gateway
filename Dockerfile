@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1
 FROM nginx-base AS base
-RUN apk upgrade --no-cache
+ARG APK_PACKAGES_SHA256
+RUN apk upgrade --no-cache \
+    && if [ -n "$APK_PACKAGES_SHA256" ]; then \
+        apk info -v | LC_ALL=C sort | sha256sum | grep -q "^$APK_PACKAGES_SHA256  -$"; \
+    fi
 
 FROM base AS validation
 
